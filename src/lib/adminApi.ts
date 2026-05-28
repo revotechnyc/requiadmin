@@ -1,0 +1,217 @@
+import { env } from '@/lib/env';
+
+const TOKEN_KEY = 'requi_platform_admin_token';
+
+export interface PlatformAdminProfile {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: string;
+  role_label?: string;
+  display_name: string;
+  is_super_admin?: boolean;
+}
+
+export interface PlatformTeamMember extends PlatformAdminProfile {
+  role_description?: string;
+  is_active: boolean;
+  created_at?: string | null;
+  last_login?: string | null;
+  invited_by_name?: string | null;
+}
+
+export interface TeamInviteResult extends PlatformTeamMember {
+  temporary_password?: string | null;
+  message?: string;
+}
+
+export type PlatformBlogCategory = 'blog' | 'guides' | 'resources';
+export type PlatformBlogStatus = 'draft' | 'published' | 'scheduled' | 'archived';
+
+export interface PlatformBlogAuthor {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+export interface PlatformBlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  cover_image_url?: string | null;
+  category: PlatformBlogCategory;
+  status: PlatformBlogStatus;
+  tags: string[];
+  meta_title?: string | null;
+  meta_description?: string | null;
+  published_at?: string | null;
+  scheduled_for?: string | null;
+  read_time_minutes?: number | null;
+  view_count?: number | null;
+  created_at: string;
+  updated_at: string;
+  author: PlatformBlogAuthor | null;
+}
+
+class AdminApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function formatDetail(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item) => (item && typeof item === 'object' && 'msg' in item ? String((item as { msg: string }).msg) : String(item)))
+      .join('. ');
+  }
+  return fallback;
+}
+
+export function getPlatformAdminToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setPlatformAdminToken(token: string): void {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearPlatformAdminToken(): void {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+async function adminFetch(path: string, options: RequestInit = {}): Promise<any> {
+  const token = getPlatformAdminToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...((options.headers as Record<string, string>) || {}),
+  };
+
+  const response = await fetch(`${env.apiV1Base}${path}`, { ...options, headers });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new AdminApiError(
+      formatDetail(errorData.detail, `HTTP ${response.status}`),
+      response.status,
+    );
+  }
+  const contentType = response.headers.get('content-type');
+  if (contentType?.includes('application/json')) {
+    return response.json();
+  }
+  return null;
+}
+
+export async function platformAdminLogin(email: string, password: string): Promise<PlatformAdminProfile> {
+  const data = await adminFetch('/platform-admin/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+  setPlatformAdminToken(data.access_token);
+  return data.admin as PlatformAdminProfile;
+}
+
+export async function fetchPlatformAdminMe(): Promise<PlatformAdminProfile> {
+  const data = await adminFetch('/platform-admin/auth/me');
+  return data.admin as PlatformAdminProfile;
+}
+
+export async function fetchPlatformTeam(): Promise<{ members: PlatformTeamMember[]; total: number }> {
+  return adminFetch('/platform-admin/team');
+}
+
+export async function invitePlatformTeamMember(payload: {
+  email: string;
+  first_name: string;
+  last_name?: string;
+  role: string;
+  password?: string;
+}): Promise<TeamInviteResult> {
+  return adminFetch('/platform-admin/team/invite', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deactivatePlatformTeamMember(memberId: string): Promise<void> {
+  await adminFetch(`/platform-admin/team/${memberId}/deactivate`, { method: 'POST' });
+}
+
+export async function updatePlatformTeamMember(
+  memberId: string,
+  payload: { role?: string; is_active?: boolean; first_name?: string; last_name?: string },
+): Promise<{ member: PlatformTeamMember }> {
+  return adminFetch(`/platform-admin/team/${memberId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchPlatformBlogPosts(params?: {
+  category?: PlatformBlogCategory;
+  status?: PlatformBlogStatus;
+  q?: string;
+}): Promise<{ posts: PlatformBlogPost[]; capabilities: { can_publish: boolean; can_edit_any: boolean } }> {
+  const qs = new URLSearchParams();
+  if (params?.category) qs.set('category', params.category);
+  if (params?.status) qs.set('status', params.status);
+  if (params?.q) qs.set('q', params.q);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return adminFetch(`/platform-admin/blog${suffix}`);
+}
+
+export async function createPlatformBlogPost(payload: {
+  title: string;
+  excerpt: string;
+  content: string;
+  category: PlatformBlogCategory;
+  tags: string[];
+  cover_image_url?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+}): Promise<{ post: PlatformBlogPost }> {
+  return adminFetch('/platform-admin/blog', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function updatePlatformBlogPost(
+  id: string,
+  payload: Partial<{
+    title: string;
+    excerpt: string;
+    content: string;
+    category: PlatformBlogCategory;
+    tags: string[];
+    cover_image_url?: string | null;
+    meta_title?: string | null;
+    meta_description?: string | null;
+  }>,
+): Promise<{ success: true }> {
+  return adminFetch(`/platform-admin/blog/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+}
+
+export async function publishPlatformBlogPost(id: string, scheduled_for?: string | null): Promise<{ success: true }> {
+  return adminFetch(`/platform-admin/blog/${id}/publish`, {
+    method: 'POST',
+    body: JSON.stringify({ scheduled_for: scheduled_for ? new Date(scheduled_for).toISOString() : null }),
+  });
+}
+
+export async function unpublishPlatformBlogPost(id: string): Promise<{ success: true }> {
+  return adminFetch(`/platform-admin/blog/${id}/unpublish`, { method: 'POST' });
+}
+
+export async function deletePlatformBlogPost(id: string): Promise<{ success: true }> {
+  return adminFetch(`/platform-admin/blog/${id}`, { method: 'DELETE' });
+}
