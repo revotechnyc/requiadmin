@@ -10,7 +10,7 @@ import {
   Bell, Shield, Plug, Headphones, Settings, LogOut, Search, UserPlus, BookOpen,
   ArrowUpRight, ArrowDownRight, UserMinus, Activity,
   DollarSign, TrendingUp, AlertTriangle, CheckCircle, XCircle,
-  Lock, Unlock, RefreshCw, Key, Globe,
+  Lock, RefreshCw, Key, Globe,
   Cpu, Webhook, MessageSquare, Hash,
   Clock, Zap, Server, HardDrive, Wifi
 } from 'lucide-react';
@@ -20,6 +20,7 @@ import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { navAllowedForRole, PLATFORM_ROLE_LABELS, isSuperAdmin } from '@/lib/platformRoles';
 import { PlatformTeamSection, PlatformTeamMemberView } from '@/components/pages/PlatformTeamSection';
 import { PlatformBlogSection } from '@/components/pages/PlatformBlogSection';
+import { PlatformUsersSection } from '@/components/pages/PlatformUsersSection';
 
 // ==========================
 // TYPES
@@ -69,30 +70,6 @@ const USER_GROWTH_DATA = [
   { month: 'Oct', active: 240, new: 22, churned: 8 },
   { month: 'Nov', active: 255, new: 24, churned: 6 },
   { month: 'Dec', active: 270, new: 20, churned: 5 },
-];
-
-const ALL_USERS = [
-  { id: 'USR-001', name: 'Sarah Chen', email: 'sarah@acme.health', org: 'Acme Health', plan: 'Enterprise', role: 'Admin', status: 'active', joined: '2026-01-15', lastLogin: '2026-05-15', mfa: true },
-  { id: 'USR-002', name: 'Michael Torres', email: 'michael@bayview.com', org: 'Bayview Medical', plan: 'Pro', role: 'Admin', status: 'active', joined: '2026-02-01', lastLogin: '2026-05-14', mfa: false },
-  { id: 'USR-003', name: 'Emma Wilson', email: 'emma@sunrise.org', org: 'Sunrise Clinic', plan: 'Pro', role: 'Contributor', status: 'active', joined: '2026-02-20', lastLogin: '2026-05-13', mfa: true },
-  { id: 'USR-004', name: 'James Liu', email: 'james@pinnacle.io', org: 'Pinnacle Systems', plan: 'Enterprise', role: 'Reviewer', status: 'active', joined: '2026-03-05', lastLogin: '2026-05-15', mfa: true },
-  { id: 'USR-005', name: 'Olivia Park', email: 'olivia@greenvalley.net', org: 'Green Valley', plan: 'Standard', role: 'Admin', status: 'active', joined: '2026-03-10', lastLogin: '2026-05-12', mfa: false },
-  { id: 'USR-006', name: 'David Kim', email: 'david@riverside.care', org: 'Riverside Care', plan: 'Standard', role: 'Admin', status: 'pending', joined: '2026-04-01', lastLogin: '2026-04-01', mfa: false },
-  { id: 'USR-007', name: 'Ava Martinez', email: 'ava@peakwellness.com', org: 'Peak Wellness', plan: 'Enterprise', role: 'Viewer', status: 'active', joined: '2026-04-15', lastLogin: '2026-05-10', mfa: true },
-  { id: 'USR-008', name: 'Noah Thompson', email: 'noah@meridian.health', org: 'Meridian Health', plan: 'Pro', role: 'SEO', status: 'active', joined: '2026-05-01', lastLogin: '2026-05-15', mfa: false },
-  { id: 'USR-009', name: 'Liam Johnson', email: 'liam@horizon.med', org: 'Horizon Medical', plan: 'Enterprise', role: 'Admin', status: 'suspended', joined: '2026-01-20', lastLogin: '2026-04-20', mfa: true },
-  { id: 'USR-010', name: 'Sophia Lee', email: 'sophia@cornerstone.org', org: 'Cornerstone', plan: 'Pro', role: 'Contributor', status: 'active', joined: '2026-05-05', lastLogin: '2026-05-14', mfa: true },
-];
-
-const ORGANIZATIONS = [
-  { id: 'ORG-001', name: 'Acme Health', plan: 'Enterprise', users: 12, mrr: 3500, status: 'active', industry: 'Hospital System', state: 'CA' },
-  { id: 'ORG-002', name: 'Bayview Medical', plan: 'Pro', users: 3, mrr: 1500, status: 'active', industry: 'Clinic', state: 'NY' },
-  { id: 'ORG-003', name: 'Sunrise Clinic', plan: 'Pro', users: 2, mrr: 1500, status: 'active', industry: 'Clinic', state: 'TX' },
-  { id: 'ORG-004', name: 'Pinnacle Systems', plan: 'Enterprise', users: 8, mrr: 3500, status: 'active', industry: 'HealthTech', state: 'WA' },
-  { id: 'ORG-005', name: 'Green Valley', plan: 'Standard', users: 1, mrr: 500, status: 'active', industry: 'Rural Health', state: 'CO' },
-  { id: 'ORG-006', name: 'Riverside Care', plan: 'Standard', users: 1, mrr: 500, status: 'trial', industry: 'Urgent Care', state: 'FL' },
-  { id: 'ORG-007', name: 'Peak Wellness', plan: 'Enterprise', users: 15, mrr: 3500, status: 'active', industry: 'Wellness Center', state: 'CA' },
-  { id: 'ORG-008', name: 'Meridian Health', plan: 'Pro', users: 4, mrr: 1500, status: 'past_due', industry: 'Hospital', state: 'IL' },
 ];
 
 const SUBSCRIPTIONS = [
@@ -262,7 +239,6 @@ export const SaaSAdminPage: React.FC = () => {
   const [activeSection, setActiveSection] = useState<SectionKey>(defaultSection);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [userFilter, setUserFilter] = useState('all');
   const [ticketFilter, setTicketFilter] = useState('all');
 
   const unreadNotifications = NOTIFICATIONS.filter(n => !n.read).length;
@@ -338,147 +314,6 @@ export const SaaSAdminPage: React.FC = () => {
               <span className="text-[10px] text-neutral-400 flex-shrink-0">{log.timestamp}</span>
             </div>
           ))}
-        </div>
-      </Card>
-    </div>
-  );
-
-  // ==========================
-  // SECTION 2: USERS & ORGS
-  // ==========================
-  const UsersSection = () => (
-    <div className="space-y-6">
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          { label: 'Total Users', value: '270', icon: Users },
-          { label: 'Active', value: '245', icon: CheckCircle },
-          { label: 'Pending', value: '18', icon: Clock },
-          { label: 'Suspended', value: '7', icon: XCircle },
-        ].map(s => (
-          <Card key={s.label} className="p-4">
-            <div className="flex items-center gap-2">
-              <s.icon className="w-4 h-4 text-neutral-400" />
-              <span className="text-xs text-neutral-500">{s.label}</span>
-            </div>
-            <p className="text-xl font-bold text-neutral-900 mt-1">{s.value}</p>
-          </Card>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-          <input type="text" placeholder="Search users..." value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white text-sm border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-lavender/30" />
-        </div>
-        <select value={userFilter} onChange={e => setUserFilter(e.target.value)}
-          className="px-4 py-2.5 rounded-xl bg-white border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-lavender/30">
-          <option value="all">All Plans</option>
-          <option value="standard">Standard</option>
-          <option value="pro">Pro</option>
-          <option value="enterprise">Enterprise</option>
-        </select>
-      </div>
-
-      {/* Users Table */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px]">
-            <thead>
-              <tr className="border-b border-neutral-100">
-                {['User', 'Organization', 'Plan', 'Role', 'Status', 'MFA', 'Last Login', 'Actions'].map(h => (
-                  <th key={h} className="text-left py-3 px-4 text-[11px] font-medium text-neutral-400 uppercase">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ALL_USERS.filter(u => {
-                if (searchQuery && !u.name.toLowerCase().includes(searchQuery.toLowerCase()) && !u.email.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-                if (userFilter !== 'all' && u.plan.toLowerCase() !== userFilter) return false;
-                return true;
-              }).map(user => (
-                <tr key={user.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-lavender to-softblue flex items-center justify-center">
-                        <span className="text-[10px] font-bold text-neutral-900">{user.name.charAt(0)}</span>
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium text-neutral-900">{user.name}</p>
-                        <p className="text-[10px] text-neutral-400">{user.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-xs text-neutral-600">{user.org}</td>
-                  <td className="py-3 px-4">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium',
-                      user.plan === 'Enterprise' ? 'bg-amber-50 text-amber-700' :
-                      user.plan === 'Pro' ? 'bg-blue-50 text-blue-700' :
-                      'bg-neutral-100 text-neutral-600'
-                    )}>{user.plan}</span>
-                  </td>
-                  <td className="py-3 px-4 text-xs text-neutral-600">{user.role}</td>
-                  <td className="py-3 px-4">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium',
-                      user.status === 'active' ? 'bg-green-50 text-green-700' :
-                      user.status === 'pending' ? 'bg-amber-50 text-amber-700' :
-                      'bg-red-50 text-red-700'
-                    )}>{user.status}</span>
-                  </td>
-                  <td className="py-3 px-4">
-                    {user.mfa ? <Lock className="w-3.5 h-3.5 text-green-500" /> : <Unlock className="w-3.5 h-3.5 text-neutral-300" />}
-                  </td>
-                  <td className="py-3 px-4 text-[11px] text-neutral-400">{user.lastLogin}</td>
-                  <td className="py-3 px-4">
-                    <button className="text-[10px] text-lavender-600 hover:text-lavender-800 font-medium">Edit</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      {/* Organizations */}
-      <Card className="p-5">
-        <h3 className="text-sm font-semibold text-neutral-900 mb-4">Organizations</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px]">
-            <thead>
-              <tr className="border-b border-neutral-100">
-                {['Org', 'Plan', 'Users', 'MRR', 'Status', 'Industry'].map(h => (
-                  <th key={h} className="text-left py-2 px-3 text-[11px] font-medium text-neutral-400 uppercase">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ORGANIZATIONS.map(org => (
-                <tr key={org.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50">
-                  <td className="py-2 px-3 text-xs font-medium text-neutral-900">{org.name}</td>
-                  <td className="py-2 px-3">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium',
-                      org.plan === 'Enterprise' ? 'bg-amber-50 text-amber-700' :
-                      org.plan === 'Pro' ? 'bg-blue-50 text-blue-700' :
-                      'bg-neutral-100 text-neutral-600'
-                    )}>{org.plan}</span>
-                  </td>
-                  <td className="py-2 px-3 text-xs text-neutral-600">{org.users}</td>
-                  <td className="py-2 px-3 text-xs font-medium text-neutral-900">${org.mrr.toLocaleString()}</td>
-                  <td className="py-2 px-3">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium',
-                      org.status === 'active' ? 'bg-green-50 text-green-700' :
-                      org.status === 'trial' ? 'bg-blue-50 text-blue-700' :
-                      'bg-red-50 text-red-700'
-                    )}>{org.status}</span>
-                  </td>
-                  <td className="py-2 px-3 text-xs text-neutral-500">{org.industry}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </Card>
     </div>
@@ -1127,7 +962,7 @@ export const SaaSAdminPage: React.FC = () => {
   const renderSection = () => {
     switch (activeSection) {
       case 'overview': return <OverviewSection />;
-      case 'users': return <UsersSection />;
+      case 'users': return <PlatformUsersSection />;
       case 'teams': return <TeamsSection />;
       case 'blog': return <BlogSection />;
       case 'billing': return <BillingSection />;

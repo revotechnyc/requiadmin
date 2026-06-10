@@ -215,3 +215,55 @@ export async function unpublishPlatformBlogPost(id: string): Promise<{ success: 
 export async function deletePlatformBlogPost(id: string): Promise<{ success: true }> {
   return adminFetch(`/platform-admin/blog/${id}`, { method: 'DELETE' });
 }
+
+export interface PlatformCustomerUser {
+  id: string;
+  user_id: string | null;
+  name: string;
+  email: string;
+  org: string;
+  organization_id: string;
+  plan: string | null;
+  plan_key: string | null;
+  role: string;
+  status: 'active' | 'pending' | 'suspended';
+  joined: string | null;
+  last_login: string | null;
+  mfa: boolean;
+}
+
+export interface PlatformCustomerOrg {
+  id: string;
+  name: string;
+  plan: string | null;
+  plan_key: string | null;
+  users: number;
+  mrr: number;
+  status: string;
+  industry: string;
+  state?: string;
+  created_at?: string | null;
+}
+
+export interface PlatformCustomerStats {
+  total_users: number;
+  active: number;
+  pending: number;
+  suspended: number;
+  total_organizations: number;
+}
+
+export async function fetchPlatformCustomers(params?: {
+  q?: string;
+  plan?: string;
+}): Promise<{
+  stats: PlatformCustomerStats;
+  users: PlatformCustomerUser[];
+  organizations: PlatformCustomerOrg[];
+}> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  if (params?.plan && params.plan !== 'all') qs.set('plan', params.plan);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return adminFetch(`/platform-admin/customers/users-and-orgs${suffix}`);
+}
