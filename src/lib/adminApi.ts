@@ -267,3 +267,138 @@ export async function fetchPlatformCustomers(params?: {
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
   return adminFetch(`/platform-admin/customers/users-and-orgs${suffix}`);
 }
+
+export interface PlatformOverviewKpis {
+  mrr: number;
+  mrr_change_pct: number;
+  arr: number;
+  arr_change_pct: number;
+  active_users: number;
+  active_users_change_pct: number;
+  churn_rate_pct: number;
+  churn_rate_change_pct: number;
+}
+
+export interface PlatformRevenueTrendPoint {
+  month: string;
+  mrr: number;
+  arr: number;
+}
+
+export interface PlatformUserGrowthPoint {
+  month: string;
+  active: number;
+  new: number;
+  churned: number;
+}
+
+export interface PlatformSystemHealthItem {
+  label: string;
+  value: string;
+  status: 'good' | 'warning' | 'critical';
+}
+
+export interface PlatformActivityItem {
+  id: string;
+  user: string;
+  action: string;
+  target: string;
+  timestamp: string | null;
+  ip: string;
+  severity: 'info' | 'warning' | 'critical';
+}
+
+export interface PlatformOverviewData {
+  kpis: PlatformOverviewKpis;
+  revenue_trend: PlatformRevenueTrendPoint[];
+  user_growth: PlatformUserGrowthPoint[];
+  system_health: PlatformSystemHealthItem[];
+  recent_activity: PlatformActivityItem[];
+}
+
+export interface PlatformBillingSummary {
+  total_mrr: number;
+  total_mrr_cents: number;
+  arr: number;
+  paid_subscriptions: number;
+  trial_subscriptions: number;
+  past_due_subscriptions: number;
+  past_due_org: string | null;
+  total_organizations: number;
+}
+
+export interface PlatformBillingSubscription {
+  id: string;
+  org: string;
+  plan: string;
+  seats: number;
+  amount: number;
+  status: string;
+  start_date: string | null;
+  renew_date: string | null;
+  payment: string;
+}
+
+export interface PlatformBillingInvoice {
+  id: string;
+  org: string;
+  amount: number;
+  date: string | null;
+  status: string;
+  method: string;
+}
+
+export interface PlatformBillingData {
+  summary: PlatformBillingSummary;
+  subscriptions: PlatformBillingSubscription[];
+  invoices: PlatformBillingInvoice[];
+}
+
+export async function fetchPlatformOverview(): Promise<PlatformOverviewData> {
+  return adminFetch('/platform-admin/overview');
+}
+
+export async function fetchPlatformBilling(): Promise<PlatformBillingData> {
+  return adminFetch('/platform-admin/billing');
+}
+
+export interface PlatformAnalyticsKpis {
+  dau: number;
+  dau_change_pct: number;
+  mau: number;
+  mau_change_pct: number;
+  signup_to_paid_pct: number;
+  signup_to_paid_change_pct: number;
+  retention_30d_pct: number;
+  retention_30d_change_pct: number;
+}
+
+export interface PlatformDailyActivePoint {
+  day: string;
+  date: string;
+  active: number;
+}
+
+export interface PlatformFunnelStage {
+  stage: string;
+  count: number;
+  pct: number;
+}
+
+export interface PlatformFeatureUsageItem {
+  key: string;
+  name: string;
+  usage: number;
+  max: number;
+}
+
+export interface PlatformAnalyticsData {
+  kpis: PlatformAnalyticsKpis;
+  daily_active_users: PlatformDailyActivePoint[];
+  conversion_funnel: PlatformFunnelStage[];
+  feature_usage: PlatformFeatureUsageItem[];
+}
+
+export async function fetchPlatformAnalytics(): Promise<PlatformAnalyticsData> {
+  return adminFetch('/platform-admin/analytics');
+}

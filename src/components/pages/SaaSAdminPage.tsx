@@ -8,11 +8,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Users, CreditCard, BarChart3, ToggleLeft,
   Bell, Shield, Plug, Headphones, Settings, LogOut, Search, UserPlus, BookOpen,
-  ArrowUpRight, ArrowDownRight, UserMinus, Activity,
-  DollarSign, TrendingUp, AlertTriangle, CheckCircle, XCircle,
+  Activity,
+  CheckCircle, XCircle,
   Lock, RefreshCw, Key, Globe,
   Cpu, Webhook, MessageSquare, Hash,
-  Clock, Zap, Server, HardDrive, Wifi
+  Clock, Server,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/design-system';
@@ -21,6 +21,9 @@ import { navAllowedForRole, PLATFORM_ROLE_LABELS, isSuperAdmin } from '@/lib/pla
 import { PlatformTeamSection, PlatformTeamMemberView } from '@/components/pages/PlatformTeamSection';
 import { PlatformBlogSection } from '@/components/pages/PlatformBlogSection';
 import { PlatformUsersSection } from '@/components/pages/PlatformUsersSection';
+import { PlatformOverviewSection } from '@/components/pages/PlatformOverviewSection';
+import { PlatformBillingSection } from '@/components/pages/PlatformBillingSection';
+import { PlatformAnalyticsSection } from '@/components/pages/PlatformAnalyticsSection';
 
 // ==========================
 // TYPES
@@ -29,68 +32,9 @@ type SectionKey =
   | 'overview' | 'users' | 'teams' | 'blog' | 'billing' | 'analytics' | 'features'
   | 'notifications' | 'security' | 'integrations' | 'support' | 'settings';
 
-interface MetricCardProps {
-  title: string;
-  value: string;
-  change: number;
-  icon: React.ElementType;
-  prefix?: string;
-  suffix?: string;
-}
-
 // ==========================
 // MOCK DATA
 // ==========================
-
-const REVENUE_DATA = [
-  { month: 'Jan', mrr: 42000, arr: 504000 },
-  { month: 'Feb', mrr: 45000, arr: 540000 },
-  { month: 'Mar', mrr: 48000, arr: 576000 },
-  { month: 'Apr', mrr: 51000, arr: 612000 },
-  { month: 'May', mrr: 49000, arr: 588000 },
-  { month: 'Jun', mrr: 55000, arr: 660000 },
-  { month: 'Jul', mrr: 58000, arr: 696000 },
-  { month: 'Aug', mrr: 62000, arr: 744000 },
-  { month: 'Sep', mrr: 65000, arr: 780000 },
-  { month: 'Oct', mrr: 71000, arr: 852000 },
-  { month: 'Nov', mrr: 74000, arr: 888000 },
-  { month: 'Dec', mrr: 78000, arr: 936000 },
-];
-
-const USER_GROWTH_DATA = [
-  { month: 'Jan', active: 120, new: 15, churned: 3 },
-  { month: 'Feb', active: 135, new: 18, churned: 4 },
-  { month: 'Mar', active: 142, new: 12, churned: 5 },
-  { month: 'Apr', active: 158, new: 22, churned: 6 },
-  { month: 'May', active: 165, new: 14, churned: 7 },
-  { month: 'Jun', active: 178, new: 20, churned: 8 },
-  { month: 'Jul', active: 190, new: 18, churned: 5 },
-  { month: 'Aug', active: 210, new: 25, churned: 6 },
-  { month: 'Sep', active: 225, new: 20, churned: 7 },
-  { month: 'Oct', active: 240, new: 22, churned: 8 },
-  { month: 'Nov', active: 255, new: 24, churned: 6 },
-  { month: 'Dec', active: 270, new: 20, churned: 5 },
-];
-
-const SUBSCRIPTIONS = [
-  { id: 'SUB-001', org: 'Acme Health', plan: 'Enterprise', seats: 12, amount: 3500, status: 'active', startDate: '2026-01-15', renewDate: '2026-06-15', payment: 'card_****4242' },
-  { id: 'SUB-002', org: 'Bayview Medical', plan: 'Pro', seats: 3, amount: 1500, status: 'active', startDate: '2026-02-01', renewDate: '2026-07-01', payment: 'card_****1234' },
-  { id: 'SUB-003', org: 'Pinnacle Systems', plan: 'Enterprise', seats: 8, amount: 3500, status: 'active', startDate: '2026-03-05', renewDate: '2026-09-05', payment: 'card_****9876' },
-  { id: 'SUB-004', org: 'Green Valley', plan: 'Standard', seats: 1, amount: 500, status: 'active', startDate: '2026-03-10', renewDate: '2026-06-10', payment: 'card_****5555' },
-  { id: 'SUB-005', org: 'Riverside Care', plan: 'Standard', seats: 1, amount: 500, status: 'trial', startDate: '2026-04-01', renewDate: '2026-07-01', payment: 'N/A' },
-  { id: 'SUB-006', org: 'Peak Wellness', plan: 'Enterprise', seats: 15, amount: 3500, status: 'active', startDate: '2026-04-15', renewDate: '2026-10-15', payment: 'card_****7777' },
-  { id: 'SUB-007', org: 'Meridian Health', plan: 'Pro', seats: 4, amount: 1500, status: 'past_due', startDate: '2026-01-20', renewDate: '2026-07-20', payment: 'card_****3333' },
-];
-
-const INVOICES = [
-  { id: 'INV-2026-001', org: 'Acme Health', amount: 3500, date: '2026-05-01', status: 'paid', method: 'Visa ****4242' },
-  { id: 'INV-2026-002', org: 'Bayview Medical', amount: 1500, date: '2026-05-01', status: 'paid', method: 'Mastercard ****1234' },
-  { id: 'INV-2026-003', org: 'Pinnacle Systems', amount: 3500, date: '2026-05-01', status: 'paid', method: 'Amex ****9876' },
-  { id: 'INV-2026-004', org: 'Meridian Health', amount: 1500, date: '2026-05-01', status: 'failed', method: 'Visa ****3333' },
-  { id: 'INV-2026-005', org: 'Green Valley', amount: 500, date: '2026-05-01', status: 'paid', method: 'Visa ****5555' },
-  { id: 'INV-2026-006', org: 'Riverside Care', amount: 0, date: '2026-05-01', status: 'trial', method: 'N/A' },
-  { id: 'INV-2026-007', org: 'Peak Wellness', amount: 3500, date: '2026-05-01', status: 'paid', method: 'Visa ****7777' },
-];
 
 const AUDIT_LOGS = [
   { id: 'AUD-001', user: 'Sarah Chen', action: 'User invited', target: 'james@pinnacle.io', timestamp: '2026-05-15 09:23:14', ip: '203.0.113.42', severity: 'info' },
@@ -135,75 +79,6 @@ const NOTIFICATIONS = [
   { id: 'N-005', type: 'user', title: 'New user registered', message: 'Noah Thompson joined Meridian Health as SEO.', severity: 'info', timestamp: '2026-05-05 09:30', read: true },
   { id: 'N-006', type: 'security', title: 'SSL cert expiring', message: '*.requi.health cert expires in 14 days.', severity: 'warning', timestamp: '2026-05-10 03:00', read: true },
 ];
-
-// ==========================
-// CHART COMPONENTS (SVG-based, no external deps)
-// ==========================
-
-const SimpleBarChart: React.FC<{ data: any[]; xKey: string; yKey: string; color?: string }> = ({ data, xKey, yKey, color = '#C3ACFF' }) => {
-  const max = Math.max(...data.map(d => d[yKey]));
-  const w = 600, h = 200, pad = 30;
-  const barW = (w - pad * 2) / data.length - 4;
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-48">
-      {data.map((d, i) => {
-        const bh = ((d[yKey] / max) * (h - pad * 2));
-        return <rect key={i} x={pad + i * (barW + 4)} y={h - pad - bh} width={barW} height={bh} rx={3} fill={color} opacity={0.8} />;
-      })}
-      {data.map((d, i) => (
-        <text key={`l${i}`} x={pad + i * (barW + 4) + barW / 2} y={h - 8} textAnchor="middle" className="text-[10px] fill-neutral-400">{d[xKey]}</text>
-      ))}
-    </svg>
-  );
-};
-
-const SimpleLineChart: React.FC<{ data: any[]; keys: string[]; colors?: string[] }> = ({ data, keys, colors = ['#C3ACFF', '#8B5CF6', '#EC4899'] }) => {
-  const w = 600, h = 200, pad = 30;
-  const max = Math.max(...data.flatMap(d => keys.map(k => d[k])));
-  const stepX = (w - pad * 2) / (data.length - 1);
-  const toY = (v: number) => h - pad - (v / max) * (h - pad * 2);
-
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-48">
-      {keys.map((key, ki) => {
-        const pts = data.map((d, i) => `${pad + i * stepX},${toY(d[key])}`).join(' ');
-        return <polyline key={key} points={pts} fill="none" stroke={colors[ki]} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />;
-      })}
-      {data.map((d, i) => (
-        <text key={i} x={pad + i * stepX} y={h - 8} textAnchor="middle" className="text-[10px] fill-neutral-400">{d.month}</text>
-      ))}
-    </svg>
-  );
-};
-
-// ==========================
-// METRIC CARD
-// ==========================
-
-const MetricCard: React.FC<MetricCardProps> = ({ title, value, change, icon: Icon, prefix = '', suffix = '' }) => (
-  <Card className="p-5">
-    <div className="flex items-start justify-between">
-      <div>
-        <p className="text-xs font-medium text-neutral-400 uppercase tracking-wider">{title}</p>
-        <p className="text-2xl font-bold text-neutral-900 mt-1">{prefix}{value}{suffix}</p>
-        <div className="flex items-center gap-1 mt-1.5">
-          {change >= 0 ? (
-            <ArrowUpRight className="w-3.5 h-3.5 text-green-500" />
-          ) : (
-            <ArrowDownRight className="w-3.5 h-3.5 text-red-500" />
-          )}
-          <span className={cn('text-xs font-medium', change >= 0 ? 'text-green-600' : 'text-red-600')}>
-            {Math.abs(change)}%
-          </span>
-          <span className="text-[10px] text-neutral-400">vs last month</span>
-        </div>
-      </div>
-      <div className="w-10 h-10 rounded-xl bg-lavender-50 flex items-center justify-center">
-        <Icon className="w-5 h-5 text-lavender-600" />
-      </div>
-    </div>
-  </Card>
-);
 
 // ==========================
 // SECTION NAVIGATION
@@ -253,251 +128,6 @@ export const SaaSAdminPage: React.FC = () => {
       setActiveSection(superAdmin ? 'overview' : (navAllowedForRole(admin?.role).includes('blog') ? 'blog' : 'teams'));
     }
   }, [admin?.role, activeSection, superAdmin]);
-
-  // ==========================
-  // SECTION 1: OVERVIEW
-  // ==========================
-  const OverviewSection = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard title="MRR" value="$78,000" change={5.7} icon={DollarSign} prefix="$" />
-        <MetricCard title="ARR" value="$936,000" change={6.2} icon={TrendingUp} prefix="$" />
-        <MetricCard title="Active Users" value="270" change={5.9} icon={Users} />
-        <MetricCard title="Churn Rate" value="2.1%" change={-0.3} icon={UserMinus} suffix="%" />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-neutral-900 mb-4">Revenue Trend (MRR)</h3>
-          <SimpleBarChart data={REVENUE_DATA} xKey="month" yKey="mrr" />
-        </Card>
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-neutral-900 mb-4">User Growth</h3>
-          <SimpleLineChart data={USER_GROWTH_DATA} keys={['active', 'new', 'churned']} colors={['#C3ACFF', '#10B981', '#EF4444']} />
-        </Card>
-      </div>
-
-      {/* System Health */}
-      <Card className="p-5">
-        <h3 className="text-sm font-semibold text-neutral-900 mb-4">System Health</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {[
-            { label: 'API Latency', value: '42ms', status: 'good', icon: Zap },
-            { label: 'DB Connections', value: '18/50', status: 'good', icon: HardDrive },
-            { label: 'Queue Length', value: '3', status: 'good', icon: Server },
-            { label: 'Uptime', value: '99.97%', status: 'good', icon: Wifi },
-          ].map(s => (
-            <div key={s.label} className="p-3 rounded-xl bg-neutral-50 border border-neutral-100">
-              <div className="flex items-center gap-2 mb-1">
-                <s.icon className="w-4 h-4 text-neutral-400" />
-                <span className="text-[11px] text-neutral-500">{s.label}</span>
-              </div>
-              <p className="text-lg font-semibold text-neutral-900">{s.value}</p>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      {/* Recent Activity */}
-      <Card className="p-5">
-        <h3 className="text-sm font-semibold text-neutral-900 mb-4">Recent Activity</h3>
-        <div className="space-y-3">
-          {AUDIT_LOGS.slice(0, 6).map(log => (
-            <div key={log.id} className="flex items-center gap-3 py-2 border-b border-neutral-50 last:border-0">
-              <div className={cn('w-2 h-2 rounded-full flex-shrink-0',
-                log.severity === 'critical' ? 'bg-red-500' : log.severity === 'warning' ? 'bg-amber-500' : 'bg-green-500'
-              )} />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-neutral-700">{log.action}</p>
-                <p className="text-[11px] text-neutral-400 truncate">{log.target}</p>
-              </div>
-              <span className="text-[10px] text-neutral-400 flex-shrink-0">{log.timestamp}</span>
-            </div>
-          ))}
-        </div>
-      </Card>
-    </div>
-  );
-
-  // ==========================
-  // SECTION 3: BILLING
-  // ==========================
-  const BillingSection = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          { label: 'Total MRR', value: '$78,000', change: '+5.7%', icon: DollarSign },
-          { label: 'Paid Subs', value: '6', icon: CreditCard },
-          { label: 'Trials', value: '1', icon: Clock },
-          { label: 'Past Due', value: '1', change: 'Meridian', icon: AlertTriangle },
-        ].map(s => (
-          <Card key={s.label} className="p-4">
-            <div className="flex items-center gap-2">
-              <s.icon className="w-4 h-4 text-neutral-400" />
-              <span className="text-xs text-neutral-500">{s.label}</span>
-            </div>
-            <p className="text-xl font-bold text-neutral-900 mt-1">{s.value}</p>
-            {s.change && <p className="text-[10px] text-neutral-400">{s.change}</p>}
-          </Card>
-        ))}
-      </div>
-
-      <Card className="overflow-hidden">
-        <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-neutral-900">Subscriptions</h3>
-          <span className="text-[11px] text-neutral-400">7 total</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px]">
-            <thead>
-              <tr className="border-b border-neutral-100">
-                {['ID', 'Organization', 'Plan', 'Seats', 'Amount', 'Status', 'Renewal', 'Payment'].map(h => (
-                  <th key={h} className="text-left py-2.5 px-4 text-[11px] font-medium text-neutral-400 uppercase">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {SUBSCRIPTIONS.map(sub => (
-                <tr key={sub.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50">
-                  <td className="py-2.5 px-4 text-[11px] text-neutral-400">{sub.id}</td>
-                  <td className="py-2.5 px-4 text-xs font-medium text-neutral-900">{sub.org}</td>
-                  <td className="py-2.5 px-4">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium',
-                      sub.plan === 'Enterprise' ? 'bg-amber-50 text-amber-700' :
-                      sub.plan === 'Pro' ? 'bg-blue-50 text-blue-700' :
-                      'bg-neutral-100 text-neutral-600'
-                    )}>{sub.plan}</span>
-                  </td>
-                  <td className="py-2.5 px-4 text-xs text-neutral-600">{sub.seats}</td>
-                  <td className="py-2.5 px-4 text-xs font-medium text-neutral-900">${sub.amount.toLocaleString()}</td>
-                  <td className="py-2.5 px-4">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium',
-                      sub.status === 'active' ? 'bg-green-50 text-green-700' :
-                      sub.status === 'trial' ? 'bg-blue-50 text-blue-700' :
-                      'bg-red-50 text-red-700'
-                    )}>{sub.status}</span>
-                  </td>
-                  <td className="py-2.5 px-4 text-xs text-neutral-500">{sub.renewDate}</td>
-                  <td className="py-2.5 px-4 text-[11px] text-neutral-400">{sub.payment}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      <Card className="overflow-hidden">
-        <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-neutral-900">Recent Invoices</h3>
-          <button className="text-[11px] text-lavender-600 hover:text-lavender-800 font-medium">View All</button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[500px]">
-            <thead>
-              <tr className="border-b border-neutral-100">
-                {['Invoice', 'Organization', 'Amount', 'Date', 'Status', 'Method'].map(h => (
-                  <th key={h} className="text-left py-2.5 px-4 text-[11px] font-medium text-neutral-400 uppercase">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {INVOICES.map(inv => (
-                <tr key={inv.id} className="border-b border-neutral-50 last:border-0 hover:bg-neutral-50/50">
-                  <td className="py-2.5 px-4 text-[11px] text-neutral-400">{inv.id}</td>
-                  <td className="py-2.5 px-4 text-xs text-neutral-700">{inv.org}</td>
-                  <td className="py-2.5 px-4 text-xs font-medium text-neutral-900">${inv.amount.toLocaleString()}</td>
-                  <td className="py-2.5 px-4 text-xs text-neutral-500">{inv.date}</td>
-                  <td className="py-2.5 px-4">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium',
-                      inv.status === 'paid' ? 'bg-green-50 text-green-700' :
-                      inv.status === 'failed' ? 'bg-red-50 text-red-700' :
-                      'bg-blue-50 text-blue-700'
-                    )}>{inv.status}</span>
-                  </td>
-                  <td className="py-2.5 px-4 text-[11px] text-neutral-400">{inv.method}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
-  );
-
-  // ==========================
-  // SECTION 4: ANALYTICS
-  // ==========================
-  const AnalyticsSection = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          { label: 'DAU', value: '189', change: '+12%', icon: Activity },
-          { label: 'MAU', value: '270', change: '+5.9%', icon: Users },
-          { label: 'Sign-up → Paid', value: '34%', change: '+2.1%', icon: TrendingUp },
-          { label: 'Retention (30d)', value: '92%', change: '+1.4%', icon: CheckCircle },
-        ].map(s => (
-          <Card key={s.label} className="p-4">
-            <p className="text-xs text-neutral-500">{s.label}</p>
-            <p className="text-xl font-bold text-neutral-900 mt-1">{s.value}</p>
-            <p className="text-[10px] text-green-600">{s.change}</p>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-neutral-900 mb-4">Daily Active Users</h3>
-          <SimpleLineChart data={USER_GROWTH_DATA} keys={['active']} colors={['#C3ACFF']} />
-        </Card>
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-neutral-900 mb-4">Sign-up to Paid Conversion Funnel</h3>
-          <div className="space-y-3 pt-4">
-            {[
-              { stage: 'Website Visitors', count: 12400, pct: 100 },
-              { stage: 'Sign-ups', count: 1860, pct: 15 },
-              { stage: 'Trial Started', count: 620, pct: 5 },
-              { stage: 'Trial Completed', count: 310, pct: 2.5 },
-              { stage: 'Paid Subscription', count: 186, pct: 1.5 },
-            ].map(f => (
-              <div key={f.stage}>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-neutral-600">{f.stage}</span>
-                  <span className="text-neutral-900 font-medium">{f.count.toLocaleString()} ({f.pct}%)</span>
-                </div>
-                <div className="h-2 bg-neutral-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-lavender-400 rounded-full" style={{ width: `${f.pct * 3}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      <Card className="p-5">
-        <h3 className="text-sm font-semibold text-neutral-900 mb-4">Feature Usage (Last 30 Days)</h3>
-        <div className="space-y-3">
-          {[
-            { name: 'AI Compliance Q&A', usage: 3842, max: 4000 },
-            { name: 'Task Management', usage: 2156, max: 4000 },
-            { name: 'Document Upload', usage: 1287, max: 4000 },
-            { name: 'Scoring Engine', usage: 943, max: 4000 },
-            { name: 'Calendar / Reminders', usage: 1876, max: 4000 },
-            { name: 'Blog Posts', usage: 234, max: 4000 },
-          ].map(f => (
-            <div key={f.name}>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-neutral-600">{f.name}</span>
-                <span className="text-neutral-500">{f.usage.toLocaleString()} uses</span>
-              </div>
-              <div className="h-2 bg-neutral-100 rounded-full overflow-hidden">
-                <div className="h-full bg-blue-400 rounded-full" style={{ width: `${(f.usage / f.max) * 100}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
-    </div>
-  );
 
   // ==========================
   // SECTION 5: FEATURES
@@ -961,19 +591,19 @@ export const SaaSAdminPage: React.FC = () => {
 
   const renderSection = () => {
     switch (activeSection) {
-      case 'overview': return <OverviewSection />;
+      case 'overview': return <PlatformOverviewSection />;
       case 'users': return <PlatformUsersSection />;
       case 'teams': return <TeamsSection />;
       case 'blog': return <BlogSection />;
-      case 'billing': return <BillingSection />;
-      case 'analytics': return <AnalyticsSection />;
+      case 'billing': return <PlatformBillingSection />;
+      case 'analytics': return <PlatformAnalyticsSection />;
       case 'features': return <FeaturesSection />;
       case 'notifications': return <NotificationsSection />;
       case 'security': return <SecuritySection />;
       case 'integrations': return <IntegrationsSection />;
       case 'support': return <SupportSection />;
       case 'settings': return <SettingsSection />;
-      default: return <OverviewSection />;
+      default: return <PlatformOverviewSection />;
     }
   };
 
