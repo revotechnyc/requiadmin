@@ -25,6 +25,7 @@ import { INVITEABLE_ROLES } from '@/lib/platformRoles';
 
 const ROLE_BADGE: Record<string, string> = {
   super_admin: 'bg-amber-50 text-amber-800 border-amber-100',
+  sales: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   blog_writer: 'bg-blue-50 text-blue-700 border-blue-100',
   blog_editor: 'bg-violet-50 text-violet-700 border-violet-100',
   blog_admin: 'bg-lavender-50 text-lavender-800 border-lavender-100',
@@ -79,6 +80,7 @@ export const PlatformTeamSection: React.FC = () => {
     total: members.length,
     active: members.filter((m) => m.is_active).length,
     blog: members.filter((m) => m.role.startsWith('blog_')).length,
+    sales: members.filter((m) => m.role === 'sales').length,
     superAdmins: members.filter((m) => m.role === 'super_admin').length,
   };
 

@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Users, CreditCard, BarChart3, ToggleLeft,
   Bell, Shield, Plug, Headphones, Settings, LogOut, Search, UserPlus, BookOpen,
-  Activity,
+  Activity, Tag,
   CheckCircle, XCircle,
   Lock, RefreshCw, Key, Globe,
   Cpu, Webhook, MessageSquare, Hash,
@@ -17,19 +17,20 @@ import {
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/design-system';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
-import { navAllowedForRole, PLATFORM_ROLE_LABELS, isSuperAdmin } from '@/lib/platformRoles';
+import { navAllowedForRole, PLATFORM_ROLE_LABELS, isSuperAdmin, defaultSectionForRole } from '@/lib/platformRoles';
 import { PlatformTeamSection, PlatformTeamMemberView } from '@/components/pages/PlatformTeamSection';
 import { PlatformBlogSection } from '@/components/pages/PlatformBlogSection';
 import { PlatformUsersSection } from '@/components/pages/PlatformUsersSection';
 import { PlatformOverviewSection } from '@/components/pages/PlatformOverviewSection';
 import { PlatformBillingSection } from '@/components/pages/PlatformBillingSection';
 import { PlatformAnalyticsSection } from '@/components/pages/PlatformAnalyticsSection';
+import { PlatformPromotionsSection } from '@/components/pages/PlatformPromotionsSection';
 
 // ==========================
 // TYPES
 // ==========================
 type SectionKey =
-  | 'overview' | 'users' | 'teams' | 'blog' | 'billing' | 'analytics' | 'features'
+  | 'overview' | 'users' | 'teams' | 'blog' | 'promotions' | 'billing' | 'analytics' | 'features'
   | 'notifications' | 'security' | 'integrations' | 'support' | 'settings';
 
 // ==========================
@@ -89,6 +90,7 @@ const NAV_ITEMS: { id: SectionKey; label: string; icon: React.ElementType }[] = 
   { id: 'users', label: 'Users & Orgs', icon: Users },
   { id: 'teams', label: 'Team', icon: UserPlus },
   { id: 'blog', label: 'Blog', icon: BookOpen },
+  { id: 'promotions', label: 'Promotions', icon: Tag },
   { id: 'billing', label: 'Billing', icon: CreditCard },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'features', label: 'Features', icon: ToggleLeft },
@@ -110,7 +112,7 @@ export const SaaSAdminPage: React.FC = () => {
     () => NAV_ITEMS.filter((item) => navAllowedForRole(admin?.role).includes(item.id)),
     [admin?.role],
   );
-  const defaultSection: SectionKey = superAdmin ? 'overview' : (navAllowedForRole(admin?.role).includes('blog') ? 'blog' : 'teams');
+  const defaultSection: SectionKey = defaultSectionForRole(admin?.role) as SectionKey;
   const [activeSection, setActiveSection] = useState<SectionKey>(defaultSection);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,9 +127,9 @@ export const SaaSAdminPage: React.FC = () => {
 
   useEffect(() => {
     if (!navAllowedForRole(admin?.role).includes(activeSection)) {
-      setActiveSection(superAdmin ? 'overview' : (navAllowedForRole(admin?.role).includes('blog') ? 'blog' : 'teams'));
+      setActiveSection(defaultSectionForRole(admin?.role) as SectionKey);
     }
-  }, [admin?.role, activeSection, superAdmin]);
+  }, [admin?.role, activeSection]);
 
   // ==========================
   // SECTION 5: FEATURES
@@ -595,6 +597,7 @@ export const SaaSAdminPage: React.FC = () => {
       case 'users': return <PlatformUsersSection />;
       case 'teams': return <TeamsSection />;
       case 'blog': return <BlogSection />;
+      case 'promotions': return <PlatformPromotionsSection />;
       case 'billing': return <PlatformBillingSection />;
       case 'analytics': return <PlatformAnalyticsSection />;
       case 'features': return <FeaturesSection />;

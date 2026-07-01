@@ -402,3 +402,49 @@ export interface PlatformAnalyticsData {
 export async function fetchPlatformAnalytics(): Promise<PlatformAnalyticsData> {
   return adminFetch('/platform-admin/analytics');
 }
+
+export interface PlatformPromotion {
+  id: string;
+  code: string;
+  active: boolean;
+  coupon_id?: string | null;
+  discount_label: string;
+  duration?: string | null;
+  duration_in_months?: number | null;
+  max_redemptions?: number | null;
+  times_redeemed: number;
+  expires_at?: string | null;
+  created_at?: string | null;
+  plan_types?: string;
+}
+
+export async function fetchPlatformPromotions(): Promise<{
+  promotions: PlatformPromotion[];
+  total: number;
+}> {
+  return adminFetch('/platform-admin/promotions');
+}
+
+export async function createPlatformPromotion(payload: {
+  code: string;
+  discount_type: 'percent' | 'amount';
+  discount_value: number;
+  duration?: 'once' | 'repeating' | 'forever';
+  duration_in_months?: number;
+  max_redemptions?: number;
+  expires_at?: string;
+  plan_types?: string[];
+}): Promise<{ promotion: PlatformPromotion; message: string }> {
+  return adminFetch('/platform-admin/promotions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deactivatePlatformPromotion(
+  promotionId: string,
+): Promise<{ promotion: PlatformPromotion; message: string }> {
+  return adminFetch(`/platform-admin/promotions/${encodeURIComponent(promotionId)}`, {
+    method: 'DELETE',
+  });
+}
